@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Client Pipeline System — Satya Sharma</title>
+  <meta name="description"
+    content="Stop losing clients to slow follow-up. A done-for-you AI automation system built in 5 days for coaches and consultants." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,700;0,9..144,900;1,9..144,300;1,9..144,700&family=DM+Sans:wght@300;400;500&display=swap"
+    rel="stylesheet" />
+
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --ink: #0e0c0a;
+      --ink-2: #1c1916;
+      --cream: #f5f0e8;
+      --cream-2: #ede8de;
+      --amber: #d4783a;
+      --amber-dim: #8c4d24;
+      --muted: #7a7060;
+      --white: #ffffff;
+
+      --f-display: 'Fraunces', Georgia, serif;
+      --f-body: 'DM Sans', sans-serif;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--f-body);
+      background: var(--ink);
+      color: var(--cream);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* ─── GRAIN OVERLAY ─── */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='1'/%3E%3C/svg%3E");
+      opacity: 0.035;
+    }
+
+    /* ─── NAV ─── */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 48px;
+      background: rgba(14, 12, 10, 0.85);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(245, 240, 232, 0.06);
+    }
+
+    .nav-brand {
+      font-family: var(--f-display);
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--cream);
+      text-decoration: none;
+      letter-spacing: -0.01em;
+    }
+
+    .nav-brand span {
+      color: var(--amber);
+    }
+
+    .nav-cta {
+      font-family: var(--f-body);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+      background: var(--amber);
+      padding: 10px 22px;
+      border-radius: 2px;
+      text-decoration: none;
+      letter-spacing: 0.02em;
+      text-transform: uppercase;
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    .nav-cta:hover {
+      background: #e08840;
+      transform: translateY(-1px);
+    }
+
+    /* ─── HERO ─── */
+    .hero {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 0 48px 80px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 75% 40%, rgba(212, 120, 58, 0.12) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 60% at 20% 70%, rgba(212, 120, 58, 0.06) 0%, transparent 70%);
+    }
+
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 28px;
+      opacity: 0;
+      animation: fadeUp 0.7s ease 0.2s forwards;
+    }
+
+    .hero-badge::before {
+      content: '';
+      display: block;
+      width: 28px;
+      height: 1px;
+      background: var(--amber);
+    }
+
+    .hero h1 {
+      font-family: var(--f-display);
+      font-size: clamp(52px, 8vw, 112px);
+      font-weight: 900;
+      line-height: 0.92;
+      letter-spacing: -0.04em;
+      max-width: 900px;
+      opacity: 0;
+      animation: fadeUp 0.8s ease 0.35s forwards;
+    }
+
+    .hero h1 em {
+      font-style: italic;
+      font-weight: 300;
+      color: var(--amber);
+    }
+
+    .hero-sub {
+      margin-top: 36px;
+      max-width: 440px;
+      font-size: 17px;
+      font-weight: 300;
+      color: rgba(245, 240, 232, 0.65);
+      line-height: 1.7;
+      opacity: 0;
+      animation: fadeUp 0.8s ease 0.5s forwards;
+    }
+
+    .hero-actions {
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      margin-top: 44px;
+      opacity: 0;
+      animation: fadeUp 0.8s ease 0.65s forwards;
+    }
+
+    .btn-main {
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink);
+      background: var(--cream);
+      padding: 16px 36px;
+      border-radius: 2px;
+      text-decoration: none;
+      transition: background 0.2s, transform 0.15s;
+    }
+
+    .btn-main:hover {
+      background: var(--white);
+      transform: translateY(-2px);
+    }
+
+    .hero-scroll-hint {
+      font-size: 12px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-decoration: none;
+    }
+
+    .hero-scroll-hint:hover {
+      color: var(--cream);
+    }
+
+    .hero-number {
+      position: absolute;
+      right: 48px;
+      bottom: 80px;
+      font-family: var(--f-display);
+      font-size: clamp(120px, 20vw, 240px);
+      font-weight: 900;
+      line-height: 1;
+      color: rgba(245, 240, 232, 0.03);
+      pointer-events: none;
+      user-select: none;
+      letter-spacing: -0.06em;
+    }
+
+    /* ─── MARQUEE ─── */
+    .marquee-wrap {
+      background: var(--amber);
+      padding: 14px 0;
+      overflow: hidden;
+      border-top: 1px solid rgba(0, 0, 0, 0.1);
+      border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    }
+
+    .marquee-track {
+      display: flex;
+      gap: 0;
+      animation: marquee 22s linear infinite;
+      white-space: nowrap;
+    }
+
+    .marquee-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      padding: 0 28px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .marquee-item::after {
+      content: '✦';
+      font-size: 8px;
+      opacity: 0.5;
+    }
+
+    @keyframes marquee {
+      from {
+        transform: translateX(0);
+      }
+
+      to {
+        transform: translateX(-50%);
+      }
+    }
+
+    /* ─── SECTION COMMONS ─── */
+    .section {
+      padding: 120px 48px;
+      position: relative;
+    }
+
+    .section-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 24px;
+    }
+
+    .section-label::before {
+      content: '';
+      display: block;
+      width: 20px;
+      height: 1px;
+      background: var(--amber);
+    }
+
+    .section h2 {
+      font-family: var(--f-display);
+      font-size: clamp(36px, 5vw, 64px);
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: -0.03em;
+      max-width: 720px;
+    }
+
+    .section h2 em {
+      font-style: italic;
+      font-weight: 300;
+      color: var(--amber);
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+
+    /* ─── PROBLEM ─── */
+    .problem {
+      background: var(--ink-2);
+    }
+
+    .problem-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      margin-top: 64px;
+      align-items: start;
+    }
+
+    .problem-copy p {
+      font-size: 17px;
+      font-weight: 300;
+      color: rgba(245, 240, 232, 0.7);
+      line-height: 1.75;
+      margin-bottom: 20px;
+    }
+
+    .problem-copy strong {
+      color: var(--cream);
+      font-weight: 500;
+    }
+
+    .pain-cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pain-card {
+      border: 1px solid rgba(245, 240, 232, 0.08);
+      border-left: 3px solid rgba(212, 120, 58, 0.4);
+      border-radius: 0 6px 6px 0;
+      padding: 18px 22px;
+      font-size: 15px;
+      font-weight: 300;
+      color: rgba(245, 240, 232, 0.65);
+      line-height: 1.55;
+      transition: border-left-color 0.2s, background 0.2s;
+    }
+
+    .pain-card:hover {
+      border-left-color: var(--amber);
+      background: rgba(212, 120, 58, 0.05);
+      color: var(--cream);
+    }
+
+    .stat-block {
+      margin-top: 36px;
+      padding: 28px 32px;
+      background: rgba(212, 120, 58, 0.08);
+      border: 1px solid rgba(212, 120, 58, 0.2);
+      border-radius: 6px;
+    }
+
+    .stat-block .stat-num {
+      font-family: var(--f-display);
+      font-size: 52px;
+      font-weight: 900;
+      line-height: 1;
+      color: var(--amber);
+      letter-spacing: -0.03em;
+    }
+
+    .stat-block p {
+      font-size: 14px;
+      color: rgba(245, 240, 232, 0.55);
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+
+    /* ─── SOLUTION ─── */
+    .solution {
+      background: var(--ink);
+    }
+
+    .solution-intro {
+      margin-top: 32px;
+      margin-bottom: 64px;
+      max-width: 560px;
+      font-size: 18px;
+      font-weight: 300;
+      color: rgba(245, 240, 232, 0.65);
+      line-height: 1.75;
+    }
+
+    .steps-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 2px;
+      counter-reset: step;
+    }
+
+    .step {
+      counter-increment: step;
+      background: rgba(245, 240, 232, 0.03);
+      border: 1px solid rgba(245, 240, 232, 0.06);
+      padding: 32px 24px;
+      position: relative;
+      transition: background 0.25s;
+      cursor: default;
+    }
+
+    .step:hover {
+      background: rgba(212, 120, 58, 0.07);
+      border-color: rgba(212, 120, 58, 0.2);
+    }
+
+    .step::before {
+      content: counter(step, decimal-leading-zero);
+      font-family: var(--f-display);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--amber);
+      display: block;
+      margin-bottom: 20px;
+    }
+
+    .step h3 {
+      font-family: var(--f-display);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 12px;
+      letter-spacing: -0.01em;
+    }
+
+    .step p {
+      font-size: 13px;
+      font-weight: 300;
+      color: rgba(245, 240, 232, 0.55);
+      line-height: 1.65;
+    }
+
+    /* ─── DELIVERABLES ─── */
+    .deliverables {
+      background: var(--cream);
+      color: var(--ink);
+    }
+
+    .deliverables .section-label {
+      color: var(--amber-dim);
+    }
+
+    .deliverables .section-label::before {
+      background: var(--amber-dim);
+    }
+
+    .deliverables h2 {
+      color: var(--ink);
+    }
+
+    .deliver-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      margin-top: 64px;
+    }
+
+    .deliver-item {
+      background: var(--cream);
+      padding: 40px;
+      border: 1px solid rgba(14, 12, 10, 0.05);
+      border-radius: 8px;
+      transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+    }
+
+    .deliver-item:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 12px 32px rgba(14, 12, 10, 0.08);
+      border-color: rgba(212, 120, 58, 0.2);
+    }
+
+    .deliver-item .glyph {
+      font-size: 20px;
+      margin-bottom: 24px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      background: var(--white);
+      border: 1px solid rgba(14, 12, 10, 0.06);
+      box-shadow: 0 4px 12px rgba(14, 12, 10, 0.04);
+      border-radius: 8px;
+    }
+
+    .deliver-item h3 {
+      font-family: var(--f-display);
+      font-size: 17px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    .deliver-item p {
+      font-size: 13px;
+      font-weight: 300;
+      color: rgba(14, 12, 10, 0.6);
+      line-height: 1.6;
+    }
+
+    /* ─── PROCESS ─── */
+    .process {
+      background: var(--ink-2);
+    }
+
+    .process-timeline {
+      margin-top: 72px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      border-left: 1px solid rgba(245, 240, 232, 0.08);
+      padding-left: 40px;
+      margin-left: 24px;
+    }
+
+    .process-item {
+      display: grid;
+      grid-template-columns: 100px 1fr;
+      gap: 40px;
+      align-items: start;
+      padding: 32px 0;
+      border-bottom: 1px solid rgba(245, 240, 232, 0.05);
+      position: relative;
+    }
+
+    .process-item:last-child {
+      border-bottom: none;
+    }
+
+    .process-item::before {
+      content: '';
+      position: absolute;
+      left: -47px;
+      top: 38px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--ink-2);
+      border: 2px solid rgba(245, 240, 232, 0.15);
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .process-item:hover::before {
+      border-color: var(--amber);
+      background: var(--amber);
+    }
+
+    .process-day {
+      font-family: var(--f-display);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--amber);
+      letter-spacing: 0.04em;
+      padding-top: 4px;
+    }
+
+    .process-content h3 {
+      font-family: var(--f-display);
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+    }
+
+    .process-content p {
+      font-size: 15px;
+      font-weight: 300;
+      color: rgba(245, 240, 232, 0.55);
+      line-height: 1.7;
+    }
+
+    /* ─── PRICING ─── */
+    .pricing {
+      background: var(--ink);
+    }
+
+    .pricing-flex {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      margin-top: 64px;
+      background: rgba(245, 240, 232, 0.06);
+    }
+
+    .price-card {
+      background: var(--ink);
+      padding: 48px 40px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .price-card.featured {
+      background: var(--cream);
+      color: var(--ink);
+    }
+
+    .price-card.featured .price-name,
+    .price-card.featured .price-period {
+      color: rgba(14, 12, 10, 0.5);
+    }
+
+    .price-card.featured .price-feature {
+      color: rgba(14, 12, 10, 0.7);
+    }
+
+    .price-card.featured .price-feature::before {
+      color: var(--amber-dim);
+    }
+
+    .price-tag {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink);
+      background: var(--amber);
+      padding: 4px 10px;
+      border-radius: 2px;
+    }
+
+    .price-name {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 20px;
+    }
+
+    .price-amount {
+      font-family: var(--f-display);
+      font-size: 64px;
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.04em;
+      margin-bottom: 4px;
+    }
+
+    .price-period {
+      font-size: 13px;
+      font-weight: 300;
+      color: var(--muted);
+      margin-bottom: 28px;
+    }
+
+    .price-desc {
+      font-size: 14px;
+      font-weight: 300;
+      color: rgba(245, 240, 232, 0.55);
+      line-height: 1.65;
+      margin-bottom: 28px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid rgba(245, 240, 232, 0.06);
+    }
+
+    .price-card.featured .price-desc {
+      color: rgba(14, 12, 10, 0.6);
+      border-color: rgba(14, 12, 10, 0.1);
+    }
+
+    .price-features-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      margin-bottom: 36px;
+    }
+
+    .price-feature {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      font-size: 14px;
+      font-weight: 300;
+      color: rgba(245, 240, 232, 0.65);
+    }
+
+    .price-feature::before {
+      content: '—';
+      color: var(--amber);
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .btn-price {
+      display: block;
+      width: 100%;
+      text-align: center;
+      padding: 14px 24px;
+      border-radius: 2px;
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: all 0.2s;
+      margin-top: auto;
+    }
+
+    .btn-price.light {
+      background: transparent;
+      color: var(--cream);
+      border: 1px solid rgba(245, 240, 232, 0.2);
+    }
+
+    .btn-price.light:hover {
+      background: rgba(245, 240, 232, 0.05);
+      border-color: rgba(245, 240, 232, 0.4);
+    }
+
+    .btn-price.dark {
+      background: var(--ink);
+      color: var(--cream);
+    }
+
+    .btn-price.dark:hover {
+      background: var(--ink-2);
+    }
+
+    /* ─── FIT ─── */
+    .fit {
+      background: var(--ink-2);
+    }
+
+    .fit-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2px;
+      margin-top: 64px;
+      background: rgba(245, 240, 232, 0.04);
+    }
+
+    .fit-col {
+      background: var(--ink-2);
+      padding: 40px;
+    }
+
+    .fit-col-label {
+      font-size: 11px;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+    }
+
+    .fit-col-label.yes {
+      color: #5ec487;
+    }
+
+    .fit-col-label.no {
+      color: #e06060;
+    }
+
+    .fit-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .fit-list li {
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      font-size: 15px;
+      font-weight: 300;
+      color: rgba(245, 240, 232, 0.65);
+      line-height: 1.5;
+    }
+
+    .fit-list.yes li::before {
+      content: '✓';
+      color: #5ec487;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .fit-list.no li::before {
+      content: '✗';
+      color: #e06060;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    /* ─── FAQ ─── */
+    .faq {
+      background: var(--ink);
+    }
+
+    .faq-list {
+      margin-top: 64px;
+      display: flex;
+      flex-direction: column;
+      border-top: 1px solid rgba(245, 240, 232, 0.06);
+    }
+
+    .faq-item {
+      display: grid;
+      grid-template-columns: 1fr 1.4fr;
+      gap: 64px;
+      padding: 36px 0;
+      border-bottom: 1px solid rgba(245, 240, 232, 0.06);
+      align-items: start;
+    }
+
+    .faq-q {
+      font-family: var(--f-display);
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 1.3;
+      letter-spacing: -0.01em;
+      color: var(--cream);
+    }
+
+    .faq-a {
+      font-size: 15px;
+      font-weight: 300;
+      color: rgba(245, 240, 232, 0.6);
+      line-height: 1.75;
+    }
+
+    .faq-a strong {
+      color: var(--cream);
+      font-weight: 500;
+    }
+
+    /* ─── FINAL CTA ─── */
+    .final-cta {
+      background: var(--amber);
+      padding: 120px 48px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .final-cta::before {
+      content: 'GO';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      font-family: var(--f-display);
+      font-size: 400px;
+      font-weight: 900;
+      line-height: 1;
+      color: rgba(0, 0, 0, 0.06);
+      pointer-events: none;
+      user-select: none;
+      letter-spacing: -0.06em;
+      white-space: nowrap;
+    }
+
+    .final-cta h2 {
+      font-family: var(--f-display);
+      font-size: clamp(40px, 7vw, 80px);
+      font-weight: 900;
+      line-height: 0.95;
+      letter-spacing: -0.04em;
+      color: var(--ink);
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .final-cta h2 em {
+      font-style: italic;
+      font-weight: 300;
+    }
+
+    .final-cta p {
+      font-size: 17px;
+      font-weight: 300;
+      color: rgba(14, 12, 10, 0.65);
+      max-width: 420px;
+      margin: 0 auto 44px;
+      line-height: 1.7;
+      position: relative;
+    }
+
+    .btn-cta-final {
+      position: relative;
+      display: inline-block;
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--amber);
+      background: var(--ink);
+      padding: 18px 44px;
+      border-radius: 2px;
+      text-decoration: none;
+      transition: transform 0.15s, box-shadow 0.2s;
+      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+    }
+
+    .btn-cta-final:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+    }
+
+    .final-cta p.final-note {
+      margin-top: 40px;
+      font-size: 15px;
+      font-weight: 400;
+      color: rgba(14, 12, 10, 0.75);
+      position: relative;
+      margin-bottom: 0px;
+    }
+
+    /* ─── FOOTER ─── */
+    footer {
+      background: var(--ink);
+      padding: 32px 48px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-top: 1px solid rgba(245, 240, 232, 0.06);
+      font-size: 13px;
+      color: rgba(245, 240, 232, 0.3);
+    }
+
+    footer a {
+      color: rgba(245, 240, 232, 0.4);
+      text-decoration: none;
+    }
+
+    footer a:hover {
+      color: var(--cream);
+    }
+
+    /* ─── SCROLL REVEAL ─── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.7s ease, transform 0.7s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal-delay-1 {
+      transition-delay: 0.1s;
+    }
+
+    .reveal-delay-2 {
+      transition-delay: 0.2s;
+    }
+
+    .reveal-delay-3 {
+      transition-delay: 0.32s;
+    }
+
+    .reveal-delay-4 {
+      transition-delay: 0.44s;
+    }
+
+    .reveal-delay-5 {
+      transition-delay: 0.56s;
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(24px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* ─── RESPONSIVE ─── */
+    @media (max-width: 860px) {
+      nav {
+        padding: 16px 24px;
+      }
+
+      .hero {
+        padding: 0 24px 64px;
+      }
+
+      .section {
+        padding: 80px 24px;
+      }
+
+      .problem-grid {
+        grid-template-columns: 1fr;
+        gap: 48px;
+      }
+
+      .steps-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .deliver-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .pricing-flex {
+        grid-template-columns: 1fr;
+      }
+
+      .faq-item {
+        grid-template-columns: 1fr;
+        gap: 16px;
+      }
+
+      .fit-cols {
+        grid-template-columns: 1fr;
+      }
+
+      footer {
+        flex-direction: column;
+        gap: 8px;
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .steps-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .deliver-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .hero-number {
+        display: none;
+      }
+    }
+
+    /* ─── MODAL ─── */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 12, 10, 0.85);
+      backdrop-filter: blur(8px);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      padding: 24px;
+    }
+
+    .modal-overlay.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-box {
+      background: var(--ink-2);
+      border: 1px solid rgba(245, 240, 232, 0.08);
+      padding: 48px;
+      border-radius: 4px;
+      width: 100%;
+      max-width: 500px;
+      position: relative;
+      transform: translateY(20px);
+      transition: transform 0.3s ease;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.4);
+    }
+
+    .modal-overlay.open .modal-box {
+      transform: translateY(0);
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 24px;
+      right: 24px;
+      background: none;
+      border: none;
+      color: var(--muted);
+      font-size: 24px;
+      cursor: pointer;
+      transition: color 0.2s;
+    }
+
+    .modal-close:hover {
+      color: var(--cream);
+    }
+
+    .modal-title {
+      font-family: var(--f-display);
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--cream);
+      margin-bottom: 8px;
+      letter-spacing: -0.02em;
+    }
+
+    .modal-sub {
+      font-size: 14px;
+      color: rgba(245, 240, 232, 0.55);
+      margin-bottom: 32px;
+    }
+
+    .modal-form {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-group label {
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      background: rgba(245, 240, 232, 0.03);
+      border: 1px solid rgba(245, 240, 232, 0.1);
+      padding: 14px 16px;
+      border-radius: 2px;
+      font-family: var(--f-body);
+      font-size: 15px;
+      color: var(--cream);
+      transition: border-color 0.2s, background 0.2s;
+    }
+
+    .form-group input:focus,
+    .form-group textarea:focus {
+      outline: none;
+      border-color: var(--amber);
+      background: rgba(212, 120, 58, 0.05);
+    }
+
+    .form-group textarea {
+      resize: vertical;
+      min-height: 100px;
+    }
+
+    .btn-submit {
+      margin-top: 12px;
+      background: var(--amber);
+      color: var(--ink);
+      border: none;
+      padding: 16px;
+      font-family: var(--f-body);
+      font-size: 14px;
+      font-weight: 500;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      border-radius: 2px;
+      cursor: pointer;
+      transition: transform 0.15s, background 0.2s;
+    }
+
+    .btn-submit:hover {
+      background: #e08840;
+      transform: translateY(-2px);
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ── NAV ── -->
+  <nav>
+    <a href="#" class="nav-brand">ReWeb Studio</a>
+    <a href="#cta" class="nav-cta">Book Free Call</a>
+  </nav>
+
+  <!-- ── HERO ── -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div style="position:relative; z-index:1;">
+      <div class="hero-badge">Done-For-You AI Automation</div>
+      <h1>Stop losing<br>clients to<br><em>slow follow-up.</em></h1>
+      <p class="hero-sub">
+        I build a complete AI pipeline that follows up with every lead, books calls automatically, and onboards new
+        clients — delivered in 5 days.
+      </p>
+      <div class="hero-actions">
+        <a href="#cta" class="btn-main">Book a free call</a>
+        <a href="#how" class="hero-scroll-hint">See how it works ↓</a>
+      </div>
+    </div>
+    <div class="hero-number">01</div>
+  </section>
+
+  <!-- ── MARQUEE ── -->
+  <div class="marquee-wrap">
+    <div class="marquee-track">
+      <span class="marquee-item">Lead follow-up automated</span>
+      <span class="marquee-item">Discovery calls booked</span>
+      <span class="marquee-item">Clients onboarded</span>
+      <span class="marquee-item">Built on n8n</span>
+      <span class="marquee-item">Delivered in 5 days</span>
+      <span class="marquee-item">No Zapier fees</span>
+      <span class="marquee-item">AI-personalized messages</span>
+      <span class="marquee-item">For coaches &amp; consultants</span>
+      <!-- repeat for seamless loop -->
+      <span class="marquee-item">Lead follow-up automated</span>
+      <span class="marquee-item">Discovery calls booked</span>
+      <span class="marquee-item">Clients onboarded</span>
+      <span class="marquee-item">Built on n8n</span>
+      <span class="marquee-item">Delivered in 5 days</span>
+      <span class="marquee-item">No Zapier fees</span>
+      <span class="marquee-item">AI-personalized messages</span>
+      <span class="marquee-item">For coaches &amp; consultants</span>
+    </div>
+  </div>
+
+  <!-- ── PROBLEM ── -->
+  <section class="section problem">
+    <div class="container">
+      <div class="section-label reveal">The Problem</div>
+      <h2 class="reveal reveal-delay-1">You're leaving <em>money on the table</em> every single week.</h2>
+      <div class="problem-grid">
+        <div class="problem-copy reveal reveal-delay-2">
+          <p>Someone finds you, fills in your form, sends a DM. Then life gets busy. <strong>You forget to
+              reply.</strong> Three days later you send a message — and hear nothing back.</p>
+          <p>That lead is gone. Not because you're bad at your work. Because you don't have a system.</p>
+          <div class="stat-block">
+            <div class="stat-num">£1,200</div>
+            <p>Average monthly revenue lost by solo coaches to slow or missed follow-up — that's 2–4 clients walking out
+              the door before you even speak to them.</p>
+          </div>
+        </div>
+        <div class="pain-cards reveal reveal-delay-3">
+          <div class="pain-card">Leads go cold before you get around to following up</div>
+          <div class="pain-card">Your onboarding looks different every single time</div>
+          <div class="pain-card">Hours spent every week on admin that should run itself</div>
+          <div class="pain-card">You've tried automations before — they broke, or just didn't work</div>
+          <div class="pain-card">You know you're losing clients to this, but don't know how to fix it</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SOLUTION ── -->
+  <section class="section solution">
+    <div class="container">
+      <div class="section-label reveal">The Solution</div>
+      <h2 class="reveal reveal-delay-1">The Client<br><em>Pipeline System</em></h2>
+      <p class="solution-intro reveal reveal-delay-2">A done-for-you AI automation built on n8n — specifically for your
+        business. No Zapier subscription. No ongoing cost. Runs on autopilot from day one.</p>
+      <div class="steps-grid">
+        <div class="step reveal reveal-delay-1">
+          <h3>Lead Capture</h3>
+          <p>Connects to your form, landing page, or booking link. Every lead is captured instantly — nothing falls
+            through.</p>
+        </div>
+        <div class="step reveal reveal-delay-2">
+          <h3>AI Follow-Up</h3>
+          <p>Within minutes, leads receive a personalized message written in your voice by AI — not a generic template.
+          </p>
+        </div>
+        <div class="step reveal reveal-delay-3">
+          <h3>Call Booking</h3>
+          <p>When a lead shows interest, your calendar link is sent automatically. No back-and-forth scheduling.</p>
+        </div>
+        <div class="step reveal reveal-delay-4">
+          <h3>Client Onboarding</h3>
+          <p>After payment, welcome email, intake form, and materials are sent within seconds. Consistent every time.
+          </p>
+        </div>
+        <div class="step reveal reveal-delay-5">
+          <h3>Testimonial Request</h3>
+          <p>At 30 days, a review request goes out automatically. Social proof — without chasing anyone.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── DELIVERABLES ── -->
+  <section class="section deliverables">
+    <div class="container">
+      <div class="section-label reveal">What You Get</div>
+      <h2 class="reveal reveal-delay-1">Everything included.<br><em>Fully set up.</em></h2>
+      <div class="deliver-grid">
+        <div class="deliver-item reveal reveal-delay-1">
+          <span class="glyph">⚡</span>
+          <h3>Custom n8n Workflow</h3>
+          <p>Built specifically for you — not a generic template. Connects to the tools you already use.</p>
+        </div>
+        <div class="deliver-item reveal reveal-delay-2">
+          <span class="glyph">🤖</span>
+          <h3>AI Message Writing</h3>
+          <p>Uses OpenAI to write follow-up messages in your voice based on each lead's context.</p>
+        </div>
+        <div class="deliver-item reveal reveal-delay-3">
+          <span class="glyph">📅</span>
+          <h3>Booking Integration</h3>
+          <p>Connected to Calendly or your booking tool. Leads get the link at exactly the right moment.</p>
+        </div>
+        <div class="deliver-item reveal reveal-delay-1">
+          <span class="glyph">✉️</span>
+          <h3>Onboarding Sequence</h3>
+          <p>Welcome email and intake form triggered immediately after payment. Consistent every time.</p>
+        </div>
+        <div class="deliver-item reveal reveal-delay-2">
+          <span class="glyph">⭐</span>
+          <h3>Testimonial Flow</h3>
+          <p>30-day follow-up sent automatically to completed clients asking for a review or case study.</p>
+        </div>
+        <div class="deliver-item reveal reveal-delay-3">
+          <span class="glyph">📖</span>
+          <h3>Full Documentation</h3>
+          <p>Clear written guide to your system so you always know what's running and can update anything.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PROCESS ── -->
+  <section class="section process" id="how">
+    <div class="container">
+      <div class="section-label reveal">The Process</div>
+      <h2 class="reveal reveal-delay-1">Live in 5 days.<br><em>Two hours of your time.</em></h2>
+      <div class="process-timeline">
+        <div class="process-item reveal">
+          <div class="process-day">Day 1</div>
+          <div class="process-content">
+            <h3>Discovery Call</h3>
+            <p>45 minutes. We map out your current workflow — how leads come in, what you send, how you onboard. I ask,
+              you talk.</p>
+          </div>
+        </div>
+        <div class="process-item reveal reveal-delay-1">
+          <div class="process-day">Days 2–4</div>
+          <div class="process-content">
+            <h3>I Build Your System</h3>
+            <p>Full n8n workflow, AI prompts, tool connections. You don't need to do anything during this time — just
+              wait.</p>
+          </div>
+        </div>
+        <div class="process-item reveal reveal-delay-2">
+          <div class="process-day">Day 5</div>
+          <div class="process-content">
+            <h3>Review &amp; Go Live</h3>
+            <p>30-minute call. I walk you through everything, we test it together, tweak anything you want, and flip it
+              on.</p>
+          </div>
+        </div>
+        <div class="process-item reveal reveal-delay-3">
+          <div class="process-day">Ongoing</div>
+          <div class="process-content">
+            <h3>Your Pipeline Runs Itself</h3>
+            <p>Every new lead gets followed up. Every new client gets onboarded. You focus on the work — the system
+              handles the rest.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── PRICING ── -->
+  <section class="section pricing" id="pricing">
+    <div class="container">
+      <div class="section-label reveal">Pricing</div>
+      <h2 class="reveal reveal-delay-1">Simple pricing.<br><em>No surprises.</em></h2>
+      <div class="pricing-flex reveal reveal-delay-2">
+        <div class="price-card">
+          <div class="price-name">One-Time Setup</div>
+          <div class="price-amount">£150</div>
+          <div class="price-period">one-time · ₹16,999 if in India</div>
+          <div class="price-desc">Full system built and delivered in 5 days. Pay once — it runs forever at no ongoing
+            cost to you.</div>
+          <ul class="price-features-list">
+            <li class="price-feature">Lead capture integration</li>
+            <li class="price-feature">AI-personalized follow-up sequence</li>
+            <li class="price-feature">Automatic call booking</li>
+            <li class="price-feature">Client onboarding flow</li>
+            <li class="price-feature">Testimonial collection</li>
+            <li class="price-feature">Full documentation</li>
+            <li class="price-feature">30 days post-delivery support</li>
+          </ul>
+          <a href="#cta" class="btn-price light">Book a Free Call</a>
+        </div>
+        <div class="price-card featured">
+          <div class="price-tag">Most Popular</div>
+          <div class="price-name">Setup + Maintenance</div>
+          <div class="price-amount" style="color:var(--ink);">£150</div>
+          <div class="price-period">setup + £50/month retainer</div>
+          <div class="price-desc">Everything in the setup, plus ongoing maintenance and monitoring every month.</div>
+          <ul class="price-features-list">
+            <li class="price-feature">Everything in one-time setup</li>
+            <li class="price-feature">Monthly health check</li>
+            <li class="price-feature">Updates when your workflow changes</li>
+            <li class="price-feature">Same-day fix if anything breaks</li>
+            <li class="price-feature">Priority message support</li>
+            <li class="price-feature">Quarterly optimization review</li>
+          </ul>
+          <a href="#cta" class="btn-price dark">Book a Free Call</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FIT ── -->
+  <section class="section fit">
+    <div class="container">
+      <div class="section-label reveal">Is This For You?</div>
+      <h2 class="reveal reveal-delay-1">Built for <em>specific people.</em><br>Not everyone.</h2>
+      <div class="fit-cols reveal reveal-delay-2">
+        <div class="fit-col">
+          <div class="fit-col-label yes">Great fit ✓</div>
+          <ul class="fit-list yes">
+            <li>Solo coach, consultant, or course creator</li>
+            <li>You get leads but lose them to slow follow-up</li>
+            <li>Too much time spent on repetitive onboarding admin</li>
+            <li>You want a system that runs without you</li>
+            <li>Doing £3k–£20k/month and ready to scale</li>
+          </ul>
+        </div>
+        <div class="fit-col">
+          <div class="fit-col-label no">Not a fit ✗</div>
+          <ul class="fit-list no">
+            <li>Large team with an existing sales process</li>
+            <li>Need a full CRM or enterprise software</li>
+            <li>No inbound leads yet</li>
+            <li>Want to build and manage the system yourself</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FAQ ── -->
+  <section class="section faq">
+    <div class="container">
+      <div class="section-label reveal">Questions</div>
+      <h2 class="reveal reveal-delay-1">Things people ask<br><em>before booking.</em></h2>
+      <div class="faq-list">
+        <div class="faq-item reveal">
+          <div class="faq-q">I'm not technical. Can I still use this?</div>
+          <div class="faq-a">Yes. You don't touch any of the technical parts. I build everything, test it, and hand it
+            over with a clear guide. The system runs on its own — you just need to know it's there.</div>
+        </div>
+        <div class="faq-item reveal">
+          <div class="faq-q">I've tried automations before and they broke. Why will this be different?</div>
+          <div class="faq-a">Most automations break because they're built on Zapier with fragile logic and no real
+            testing. I build on <strong>n8n</strong> — more reliable, zero ongoing cost for you — and test every single
+            step before handover. The 30 days of post-delivery support means if anything breaks, I fix it immediately.
+          </div>
+        </div>
+        <div class="faq-item reveal">
+          <div class="faq-q">Will the messages sound robotic?</div>
+          <div class="faq-a">No. The AI writes messages based on your specific tone and the lead's context. Before
+            anything goes live, you review and approve every template. You have full control over what gets sent.</div>
+        </div>
+        <div class="faq-item reveal">
+          <div class="faq-q">What tools does this connect to?</div>
+          <div class="faq-a">Whatever you already use — Calendly, Google Forms, Typeform, Gmail, Notion, WhatsApp
+            Business, Stripe, and most standard tools. Mention your stack on the free call and I'll confirm.</div>
+        </div>
+        <div class="faq-item reveal">
+          <div class="faq-q">Is £150 worth it?</div>
+          <div class="faq-a">If you close one extra client per month because your follow-up is now instant and
+            consistent, the system pays for itself in the first week. <strong>Most people see that within 2–3 weeks of
+              going live.</strong></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FINAL CTA ── -->
+  <section class="final-cta" id="cta">
+    <h2>Ready to stop<br><em>losing leads?</em></h2>
+    <p>Book a free 20-minute call. I'll map out exactly what your pipeline should look like and tell you honestly if
+      this is the right fit.</p>
+    <a href="mailto:satyarfsharma@gmail.com?subject=Client Pipeline System - Discovery Call" class="btn-cta-final">
+      Book Your Free Call
+    </a>
+    <p class="final-note">No sales pressure. No commitment. Just a straight conversation.</p>
+  </section>
+
+  <!-- ── FOOTER ── -->
+  <footer>
+    <span>© 2026 Satya Sharma — AI Automation Consultant</span>
+    <span>
+      <a href="https://x.com/TanaySharma049" target="_blank">@TanaySharma049 on X</a>
+    </span>
+  </footer>
+
+  <!-- ── SCROLL REVEAL JS ── -->
+  <script>
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+          observer.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12 });
+
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+  </script>
+
+  <!-- ── MODAL ── -->
+  <div class="modal-overlay" id="lead-modal">
+    <div class="modal-box">
+      <button class="modal-close" id="modal-close">&times;</button>
+
+      <!-- DEFAULT STATE -->
+      <div id="modal-default-state">
+        <h3 class="modal-title">Book a Free Call</h3>
+        <p class="modal-sub">Tell us a bit about your business and we'll be in touch to schedule your call.</p>
+        <form class="modal-form" id="lead-form">
+          <div class="form-group">
+            <label for="name">Full Name</label>
+            <input type="text" id="name" required placeholder="John Doe">
+          </div>
+          <div class="form-group">
+            <label for="email">Email Address</label>
+            <input type="email" id="email" required placeholder="john@example.com">
+          </div>
+          <div class="form-group">
+            <label for="business">Website / LinkedIn</label>
+            <input type="text" id="business" placeholder="https://...">
+          </div>
+          <div class="form-group">
+            <label for="message">Current Challenges (Optional)</label>
+            <textarea id="message" placeholder="What are you struggling with?"></textarea>
+          </div>
+          <button type="submit" class="btn-submit" id="submit-btn" style="transition: opacity 0.3s; width: 100%;">Submit
+            Request</button>
+        </form>
+      </div>
+
+      <!-- SUCCESS STATE -->
+      <div id="modal-success-state" style="display: none; text-align: center; padding: 40px 0;">
+        <div style="font-size: 48px; margin-bottom: 20px;">🎉</div>
+        <h3 class="modal-title" style="margin-bottom: 12px;">Thank You!</h3>
+        <p class="modal-sub" style="margin-bottom: 0;">Your details have been submitted successfully. We'll be in touch
+          with you shortly to schedule your call.</p>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    const modal = document.getElementById('lead-modal');
+    const closeBtn = document.getElementById('modal-close');
+    const modalBtns = document.querySelectorAll('a[href="#cta"], .btn-cta-final');
+
+    const defaultState = document.getElementById('modal-default-state');
+    const successState = document.getElementById('modal-success-state');
+    const leadForm = document.getElementById('lead-form');
+    const submitBtn = document.getElementById('submit-btn');
+
+    modalBtns.forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        // Reset states just in case
+        defaultState.style.display = 'block';
+        successState.style.display = 'none';
+        leadForm.reset();
+        modal.classList.add('open');
+      });
+    });
+
+    closeBtn.addEventListener('click', () => {
+      modal.classList.remove('open');
+    });
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        modal.classList.remove('open');
+      }
+    });
+
+    leadForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      const originalText = submitBtn.textContent;
+      submitBtn.textContent = 'Submitting...';
+      submitBtn.style.opacity = '0.7';
+      submitBtn.disabled = true;
+
+      const formData = {
+        name: document.getElementById('name').value,
+        email: document.getElementById('email').value,
+        business: document.getElementById('business').value,
+        message: document.getElementById('message').value
+      };
+
+      try {
+        const response = await fetch('/api/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(formData)
+        });
+
+        if (response.ok) {
+          // Show thank you modal state
+          defaultState.style.display = 'none';
+          successState.style.display = 'block';
+        } else {
+          alert('Something went wrong, please try again.');
+        }
+      } catch (error) {
+        console.error('Submission error:', error);
+        alert('Could not submit form. Is the server running?');
+      } finally {
+        submitBtn.textContent = originalText;
+        submitBtn.style.opacity = '1';
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+
+</html>

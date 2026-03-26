@@ -1,0 +1,27 @@
+{
+    "version": 2,
+    "builds": [
+        {
+            "src": "server.js",
+            "use": "@vercel/node"
+        },
+        {
+            "src": "offer-page.html",
+            "use": "@vercel/static"
+        }
+    ],
+    "routes": [
+        {
+            "src": "/api/(.*)",
+            "dest": "/server.js"
+        },
+        {
+            "src": "/",
+            "dest": "/offer-page.html"
+        },
+        {
+            "src": "/offer-page.html",
+            "dest": "/offer-page.html"
+        }
+    ]
+}
